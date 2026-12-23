@@ -122,7 +122,7 @@
   // test/template-host.test.js now iterates those exports against this file
   // as loaded, so a bump that adds a code (or a code dropped from here by
   // mistake) fails `npm test` until this list is touched by hand to match.
-  var DIAGNOSTIC_CODES = ['stylesheetNotApplied', 'containerMissing', 'i18nPayloadInvalid'];
+  var DIAGNOSTIC_CODES = ['stylesheetNotApplied', 'containerMissing', 'i18nPayloadInvalid', 'defaultLocaleMissing'];
 
   function onMessage(event) {
     if (!iframe) return;

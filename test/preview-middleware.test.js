@@ -1914,3 +1914,18 @@ test('sanitizeErrorMessage stays linear on other long adversarial shapes', () =>
     assert.ok(ms < 500, label + ' took ' + ms.toFixed(1) + ' ms');
   }
 });
+
+test('createPreviewMiddleware: a defaultLocale file that is not a JSON object still previews', async () => {
+  // validate() rejects this bundle and the banner says why; wrapTemplate throws
+  // on it unless the preview opts out, which would leave the author with a 500.
+  const i18nPath = path.join(tempTemplateRoot, 'reference', 'i18n-pt-BR.json');
+  const original = fs.readFileSync(i18nPath, 'utf8');
+  fs.writeFileSync(i18nPath, '[]');
+  try {
+    const res = await invokeMiddleware(makeReq('index.html'));
+    assert.equal(res.statusCode, 200);
+    assert.ok(res.body().includes('id="payment-template-root"'));
+  } finally {
+    fs.writeFileSync(i18nPath, original);
+  }
+});
