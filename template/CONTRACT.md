@@ -152,6 +152,58 @@ To exercise the tokenized branch locally, add a `themeTokens` object to [`previe
 
 Remove the object (or individual keys) to check how your template looks with its own fallbacks. Both states ship to real stores, so both deserve a look.
 
+## Store country
+
+Checkout sets `data-payment-template-store-country` on the container that wraps your markup. The value is the country of the **store**, not of the shopper: three uppercase letters, ISO 3166-1 alpha-3, such as `BRA`, `COL` or `PER`. Use it in `style.css` to choose what each country sees.
+
+The attribute may be absent. Write your default first, then the exceptions. The default must be right on its own.
+
+In `index.html`, keep every variant in the markup, each with its own class and translation key:
+
+```html
+<p class="pay__notice" data-i18n="pay.notice">Pay in a few seconds.</p>
+<p class="pay__notice-co" data-i18n="pay.noticeCo">Pay with your Colombian bank.</p>
+```
+
+In `style.css`, hide the exception by default and show it in its country:
+
+```css
+.pay__notice-co { display: none; }
+
+[data-payment-template-store-country="COL"] .pay__notice-co { display: block; }
+[data-payment-template-store-country="COL"] .pay__notice { display: none; }
+```
+
+Add `pay.notice` and `pay.noticeCo` to **every** `i18n-{locale}.json`: text follows the shopper's language, not the store's country.
+
+- **Do not start a selector with `:not([data-payment-template-store-country…])`.** `:not([…]) .x` always matches, because `<body>` does not have the attribute. Use the default rule instead.
+- A country rule is more specific than a plain class rule. It also wins over a plain class rule inside `@media`. Repeat the country selector inside `@media` when you need both.
+- The value is case-sensitive. `"col"` and `"CO"` never match, and validation does not report the typo.
+- Do not nest rules inside the country selector as `[…] { .x { … } }`. Validation rejects that form.
+- Use `display: none` to hide. It removes the space and hides the content from screen readers. `visibility: hidden` and `opacity: 0` keep the space, and `opacity: 0` is still read aloud.
+- Never hide everything in one country. The frame stays, empty.
+- **Hidden is not secret.** The content of every country is in the HTML and in `style.css` in every store. Do not put private data there.
+- A hidden `<img>` can still be downloaded. For a country-specific image, prefer `background: url(asset-….png)` inside the country rule: only the matching one is downloaded. All images count toward the 1 MB limit.
+- Do not set any `data-payment-template-*` attribute in `index.html`. Validation rejects it.
+
+### Testing each country
+
+Add `storeCountry` to [`preview.config.json`](./preview.config.json) and save. The preview reloads, with no `grunt` restart.
+
+```json
+{
+  "bundleDir": "reference",
+  "defaultLocale": "pt-BR",
+  "storeCountry": "COL"
+}
+```
+
+1. Set a country that has a rule in `style.css`. Repeat for each one.
+2. Set a country with no rule. The default must show.
+3. Remove the key. There is no attribute, and the default must show. This state also ships to real stores.
+
+A value that is not three uppercase letters is reported as an error. A misspelled key, such as `storecountry`, is ignored.
+
 ## Size and type limits
 
 | Item | Limit |
@@ -204,7 +256,7 @@ The payment step renders your bundle in an iframe with `sandbox="allow-scripts"`
 
 Images inside the iframe may use bundle-local files. Inline SVG in CSS `url(data:…)` is not supported.
 
-Configure `bundleDir`, `defaultLocale`, optional `icon`, optional `displayName`, and optional `themeTokens` (see "Theming tokens" above) in [`preview.config.json`](./preview.config.json).
+Configure `bundleDir`, `defaultLocale`, optional `icon`, optional `displayName`, optional `themeTokens` (see "Theming tokens" above), and optional `storeCountry` (see "Store country" above) in [`preview.config.json`](./preview.config.json).
 
 Example:
 

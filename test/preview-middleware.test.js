@@ -1929,3 +1929,19 @@ test('createPreviewMiddleware: a defaultLocale file that is not a JSON object st
     fs.writeFileSync(i18nPath, original);
   }
 });
+
+test('createPreviewMiddleware: the container carries storeCountry only when configured, read on every request', async () => {
+  const base = { bundleDir: 'reference', defaultLocale: 'pt-BR' };
+  const containerFor = async (config) => {
+    let tag;
+    await withPreviewConfig(config, async () => {
+      const res = await invokeMiddleware(makeReq('index.html'));
+      tag = res.body().match(/<div id="payment-template-root"[^>]*>/)[0];
+    });
+    return tag;
+  };
+
+  assert.match(await containerFor({ ...base, storeCountry: 'COL' }), /data-payment-template-store-country="COL"/);
+  assert.match(await containerFor({ ...base, storeCountry: 'PER' }), /data-payment-template-store-country="PER"/);
+  assert.doesNotMatch(await containerFor(base), /store-country/);
+});
