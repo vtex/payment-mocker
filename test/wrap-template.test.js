@@ -145,18 +145,17 @@ test('wrapTemplate wraps the partner HTML in the measured flow-root container', 
   // letting them collapse out of it and cut content off.
   assert.match(
     html,
-    /<div id="template-root" data-payment-template-root style="display:flow-root">\s*<p data-i18n="pay\.title"><\/p>\s*<\/div>/,
+    /<div id="payment-template-root" data-payment-template-root style="display:flow-root">\s*<p data-i18n="pay\.title"><\/p>\s*<\/div>/,
     'the container must carry display:flow-root and directly enclose the partner HTML'
   );
-  // The runtime's hook is the attribute, never the id (the id is dynamic in
-  // production), so the attribute must be present regardless of the id value.
+  // The runtime's hook is the id and the attribute together.
   assert.ok(html.includes('data-payment-template-root'));
   // Cosmetic only — drops the UA's default body margin (8px).
   assert.ok(html.includes('<body style="margin:0;padding:0">'), 'body must zero the UA margin/padding');
   // The container must live inside body, not beside it. (Match the opening
   // tag itself: the selector string also appears inside the runtime script in
   // <head>, so a bare indexOf of the attribute name would find that first.)
-  const containerAt = html.indexOf('<div id="template-root" data-payment-template-root');
+  const containerAt = html.indexOf('<div id="payment-template-root" data-payment-template-root');
   assert.ok(containerAt > html.indexOf('<body'), 'the container must come after <body>');
   assert.ok(containerAt < html.indexOf('</body>'), 'the container must come before </body>');
 });
@@ -197,7 +196,7 @@ test('wrapTemplate throws on an origin containing a double quote even without ot
 });
 
 function containerTagOf(html) {
-  return html.match(/<div id="template-root"[^>]*>/)[0];
+  return html.match(/<div id="payment-template-root"[^>]*>/)[0];
 }
 
 test('wrapTemplate declares the theming tokens on the container the fragment lives in', () => {
@@ -209,7 +208,7 @@ test('wrapTemplate declares the theming tokens on the container the fragment liv
   });
   assert.equal(
     containerTagOf(html),
-    '<div id="template-root" data-payment-template-root ' +
+    '<div id="payment-template-root" data-payment-template-root ' +
       'style="display:flow-root;--checkout-font-family:Roboto, sans-serif;--checkout-border-radius:3px">'
   );
   // `flow-root` is the height fix and must survive the append untouched.
@@ -223,7 +222,7 @@ test('wrapTemplate emits no theming declarations when the preview configures non
   const withoutTokens = wrapTemplate(makeBundle(), 'en-US', 'http://localhost:8080');
   assert.equal(
     containerTagOf(withoutTokens),
-    '<div id="template-root" data-payment-template-root style="display:flow-root">'
+    '<div id="payment-template-root" data-payment-template-root style="display:flow-root">'
   );
   assert.ok(!withoutTokens.includes('--checkout-'));
   assert.equal(wrapTemplate(makeBundle(), 'en-US', 'http://localhost:8080', {}), withoutTokens);
@@ -239,7 +238,7 @@ test('wrapTemplate drops a hostile token value rather than interpolating it into
   });
   assert.equal(
     containerTagOf(html),
-    '<div id="template-root" data-payment-template-root style="display:flow-root">'
+    '<div id="payment-template-root" data-payment-template-root style="display:flow-root">'
   );
   assert.ok(!html.includes('onmouseover'));
   assert.ok(!html.includes('position:fixed'));

@@ -1914,3 +1914,37 @@ test('sanitizeErrorMessage stays linear on other long adversarial shapes', () =>
     assert.ok(ms < 500, label + ' took ' + ms.toFixed(1) + ' ms');
   }
 });
+
+test('createPreviewMiddleware: a defaultLocale file that is not a JSON object still previews', async () => {
+  // validate() rejects this bundle and the banner says why; wrapTemplate throws
+  // on it unless the preview opts out, which would leave the author with a 500.
+  const i18nPath = path.join(tempTemplateRoot, 'reference', 'i18n-pt-BR.json');
+  const original = fs.readFileSync(i18nPath, 'utf8');
+  fs.writeFileSync(i18nPath, '[]');
+  try {
+    const res = await invokeMiddleware(makeReq('index.html'));
+    assert.equal(res.statusCode, 200);
+    assert.ok(res.body().includes('id="payment-template-root"'));
+    const validation = JSON.parse((await invokeMiddleware(makeValidationReq())).body());
+    assert.equal(validation.ok, false);
+    assert.ok(validation.errors.some((f) => f.ref.file === 'i18n-pt-BR.json' && /must be a JSON object/.test(f.message)));
+  } finally {
+    fs.writeFileSync(i18nPath, original);
+  }
+});
+
+test('createPreviewMiddleware: the container carries storeCountry only when configured, read on every request', async () => {
+  const base = { bundleDir: 'reference', defaultLocale: 'pt-BR' };
+  const containerFor = async (config) => {
+    let tag;
+    await withPreviewConfig(config, async () => {
+      const res = await invokeMiddleware(makeReq('index.html'));
+      tag = res.body().match(/<div id="payment-template-root"[^>]*>/)[0];
+    });
+    return tag;
+  };
+
+  assert.match(await containerFor({ ...base, storeCountry: 'COL' }), /data-payment-template-store-country="COL"/);
+  assert.match(await containerFor({ ...base, storeCountry: 'PER' }), /data-payment-template-store-country="PER"/);
+  assert.doesNotMatch(await containerFor(base), /store-country/);
+});

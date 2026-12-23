@@ -52,6 +52,21 @@ test('resolveLocale does not resolve to an inherited Object.prototype key', () =
   assert.equal(resolveLocale('constructor', locales, 'pt-BR'), 'pt-BR');
 });
 
+const CONTAINER_SELECTOR = 'div#payment-template-root[data-payment-template-root]';
+const I18N_SELECTOR = 'div#payment-template-i18n[data-payment-template-i18n]';
+
+// What the runtime asks of the container besides its box: it translates only
+// inside it, and reads a host node only when that node precedes it
+// (2 is Node.DOCUMENT_POSITION_PRECEDING).
+const containerMethods = {
+  querySelectorAll: function () {
+    return [];
+  },
+  compareDocumentPosition: function () {
+    return 2;
+  },
+};
+
 /**
  * lib/resolve-locale.js documents that it must stay self-contained (no
  * closures over anything outside its own parameters/body) and must keep
@@ -71,6 +86,7 @@ test('resolveLocale does not resolve to an inherited Object.prototype key', () =
 test('the runtime runs without error in an isolated scope, over the global resolve-locale.js defines', () => {
   const elementStub = { style: {} };
   const containerStub = {
+    ...containerMethods,
     style: {},
     getBoundingClientRect: function () {
       return { height: 0 };
@@ -83,7 +99,7 @@ test('the runtime runs without error in an isolated scope, over the global resol
     images: [],
     querySelector: function (selector) {
       // No i18n node — parseData() falls back to its empty payload.
-      return selector === '[data-payment-template-root]' ? containerStub : null;
+      return selector === CONTAINER_SELECTOR ? containerStub : null;
     },
     querySelectorAll: function () {
       return [];
@@ -165,6 +181,7 @@ test('the runtime resolves same-language ties in an isolated scope', () => {
 
   const documentElementStub = { style: {}, lang: '' };
   const containerStub = {
+    ...containerMethods,
     style: {},
     getBoundingClientRect: function () {
       return { height: 0 };
@@ -176,8 +193,8 @@ test('the runtime resolves same-language ties in an isolated scope', () => {
     body: { style: {}, firstElementChild: containerStub },
     images: [],
     querySelector: function (selector) {
-      if (selector === '[data-payment-template-i18n]') return i18nNode;
-      return selector === '[data-payment-template-root]' ? containerStub : null;
+      if (selector === I18N_SELECTOR) return i18nNode;
+      return selector === CONTAINER_SELECTOR ? containerStub : null;
     },
     querySelectorAll: function () {
       return [];
@@ -232,12 +249,11 @@ test('the runtime resolves same-language ties in an isolated scope', () => {
  * passing by coincidence.
  */
 
-const CONTAINER_SELECTOR = '[data-payment-template-root]';
-const I18N_SELECTOR = '[data-payment-template-i18n]';
 const STYLESHEET_SELECTOR = 'link[rel="stylesheet"]';
 
 function makeBox(height) {
   return {
+    ...containerMethods,
     style: {},
     getBoundingClientRect: function () {
       return { height: height };
@@ -434,7 +450,7 @@ test('the runtime file is a plain browser script, vendorable byte for byte', () 
   assert.ok(!/module\.exports/.test(source), 'the runtime must not export itself as a Node module');
   assert.ok(!/\brequire\(/.test(source), 'the runtime must not require() anything; the browser loads it directly');
   assert.ok(
-    source.includes('[data-payment-template-i18n]'),
+    source.includes(I18N_SELECTOR),
     'the runtime must read the i18n payload by its stable data attribute'
   );
 });

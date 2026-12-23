@@ -112,3 +112,25 @@ test('readPreviewConfig: valid themeTokens pass the config gate and leave valida
   writeConfig({ '--checkout-font-family': 'Georgia, serif', '--checkout-border-radius': '12px' });
   assert.throws(() => readPreviewConfig(tempLink), /defaultLocale has no matching i18n-pt-BR\.json/);
 });
+
+function writeCountryConfig(storeCountry) {
+  fs.writeFileSync(
+    path.join(tempReal, 'preview.config.json'),
+    JSON.stringify({ bundleDir: 'missing-bundle', defaultLocale: 'pt-BR', storeCountry })
+  );
+}
+
+test('readPreviewConfig: storeCountry is optional and accepts three uppercase letters', () => {
+  // Reaching the (unrelated) missing-i18n error proves the value was accepted.
+  for (const value of [undefined, 'COL', 'BRA']) {
+    writeCountryConfig(value);
+    assert.throws(() => readPreviewConfig(tempLink), /no matching i18n-pt-BR\.json/);
+  }
+});
+
+test('readPreviewConfig: a malformed storeCountry is reported', () => {
+  for (const value of ['col', 'CO', '', ' COL ', null, 1]) {
+    writeCountryConfig(value);
+    assert.throws(() => readPreviewConfig(tempLink), /storeCountry must be three uppercase letters/);
+  }
+});
