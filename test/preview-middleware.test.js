@@ -1925,6 +1925,9 @@ test('createPreviewMiddleware: a defaultLocale file that is not a JSON object st
     const res = await invokeMiddleware(makeReq('index.html'));
     assert.equal(res.statusCode, 200);
     assert.ok(res.body().includes('id="payment-template-root"'));
+    const validation = JSON.parse((await invokeMiddleware(makeValidationReq())).body());
+    assert.equal(validation.ok, false);
+    assert.ok(validation.errors.some((f) => f.ref.file === 'i18n-pt-BR.json' && /must be a JSON object/.test(f.message)));
   } finally {
     fs.writeFileSync(i18nPath, original);
   }
