@@ -39,6 +39,7 @@ When a shopper's language matches more than one candidate locale and none of the
 1. Add `data-i18n="<key>"` on elements whose text should translate (e.g. `data-i18n="pay.title"`).
 2. Define the same keys in **every** `i18n-{locale}.json` file.
 3. Keys are nested in JSON (`{ "pay": { "title": "…" } }`).
+4. A key name cannot be empty or contain a `.`, and every value is either text or another object: arrays, numbers, booleans and `null` are rejected.
 
 ### `defaultLocale` fallback
 
@@ -58,6 +59,10 @@ The reference template documents this behavior in the `pay.fallbackNote` string.
 ## HTML constraints
 
 Only a fixed set of HTML elements is allowed (headings, sections, lists, tables, `img`, inline SVG subset, etc.). Interactive form controls (`input`, `button`, `select`, …) are **not** allowed — templates are display-only inside a sandboxed iframe.
+
+Close every element that is not void with its own end tag (`<div></div>`). `/>` closes an element only inside inline `<svg>`: `<div/>` leaves the `div` open and is rejected.
+
+Attributes whose name starts with `data-payment-template-` are reserved for checkout and are rejected on any element.
 
 Forbidden in all cases:
 
